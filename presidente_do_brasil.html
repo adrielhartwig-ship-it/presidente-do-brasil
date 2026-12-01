@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Presidente do Brasil — O Simulador</title>
+<style>
+:root{--green:#16834b;--green2:#0d5b35;--yellow:#f2c94c;--blue:#173b68;--ink:#17251e;--muted:#65736b;--paper:#f3f5ef;--card:#fff;--red:#bd4545}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{background:linear-gradient(120deg,#073d28,#087442);color:white;padding:20px max(18px,calc((100% - 1120px)/2));border-bottom:5px solid var(--yellow)}
+.brand{display:flex;align-items:center;gap:12px}.flag{font-size:34px}h1{font-size:clamp(22px,4vw,34px);margin:0}.subtitle{opacity:.85;margin:5px 0 0;font-size:14px}
+main{max-width:1120px;margin:24px auto;padding:0 16px}.screen{display:none}.screen.active{display:block}
+.panel{background:var(--card);border:1px solid #dce4dc;border-radius:16px;padding:20px;box-shadow:0 5px 18px #183b2410}
+h2{margin:0 0 10px;font-size:24px}p{line-height:1.5}.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:18px}
+.era{border:2px solid #dce4dc;background:#fff;border-radius:14px;padding:17px;text-align:left;cursor:pointer;transition:.15s;color:var(--ink)}
+.era:hover,.era:focus{border-color:var(--green);transform:translateY(-2px)}.era strong{display:block;font-size:18px;margin-bottom:7px}.era span{font-size:13px;color:var(--muted)}
+button{font:inherit}.primary,.secondary,.choice{border:0;border-radius:10px;padding:12px 16px;cursor:pointer;font-weight:700}
+.primary{background:var(--green);color:white}.primary:hover{background:var(--green2)}.secondary{background:#e9efe9;color:var(--ink)}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:15px 0}
+.stat{background:#f5f8f4;border:1px solid #e0e8df;border-radius:12px;padding:13px}.stat small{display:block;color:var(--muted);font-size:12px}.stat b{font-size:25px;display:block;margin:5px 0}.bar{height:7px;background:#e0e7df;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green);width:50%}
+.columns{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}.event{border-left:4px solid var(--yellow);padding:10px 13px;background:#fff9e6;border-radius:7px;margin:12px 0}
+.choice{display:block;width:100%;text-align:left;background:#f2f6f1;border:1px solid #dce6dc;margin:9px 0;color:var(--ink);line-height:1.35}.choice:hover{border-color:var(--green);background:#e8f3e9}.choice:disabled{opacity:.55;cursor:not-allowed}
+.log{max-height:250px;overflow:auto}.log p{font-size:13px;border-bottom:1px solid #edf0ec;padding:7px 0;margin:0}
+.notice{font-size:13px;background:#eef5ff;border:1px solid #d9e7f7;padding:12px;border-radius:10px;color:#284663}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
+@media(max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}.topline{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="flag">🇧🇷</div><div><h1>PRESIDENTE DO BRASIL</h1><p class="subtitle">O simulador — escolhas, desafios e história</p></div></div></header>
+<main>
+<section id="start" class="screen active">
+ <div class="panel">
+  <h2>Assuma a Presidência</h2>
+  <p>Escolha um período da história republicana brasileira e tente conduzir o país. A campanha é inspirada em contextos históricos reais; as decisões e seus resultados são uma simulação fictícia.</p>
+  <div class="notice">Nesta versão inicial, os períodos são cenários simplificados. Os indicadores começam em valores de jogo, não em estatísticas históricas oficiais.</div>
+  <div class="grid" id="eras"></div>
+ </div>
+</section>
+<section id="game" class="screen">
+ <div class="topline"><div><div class="muted" id="eraLabel">Período</div><h2 id="presidentLabel">Presidente</h2><div class="muted" id="dateLabel">Mês 1</div></div><button class="secondary" onclick="backToMenu()">Sair da campanha</button></div>
+ <div class="stats">
+  <div class="stat"><small>Aprovação popular</small><b id="approval">55%</b><div class="bar"><i id="approvalBar"></i></div></div>
+  <div class="stat"><small>Economia</small><b id="economy">50</b><div class="bar"><i id="economyBar"></i></div></div>
+  <div class="stat"><small>Orçamento</small><b id="budget">R$ 50 bi</b><div class="bar"><i id="budgetBar"></i></div></div>
+  <div class="stat"><small>Estabilidade</small><b id="stability">60</b><div class="bar"><i id="stabilityBar"></i></div></div>
+ </div>
+ <div class="columns">
+  <div class="panel">
+   <div class="muted">DECISÃO DO GOVERNO</div><h2 id="eventTitle">Desafio inicial</h2>
+   <div class="event" id="eventText">Escolha uma medida para começar seu governo.</div>
+   <div id="choices"></div>
+   <p class="muted" id="feedback" aria-live="polite">Cada decisão altera os indicadores do governo.</p>
+   <button class="primary" id="nextBtn" onclick="nextTurn()" disabled>Avançar para o próximo mês →</button>
+  </div>
+  <div class="panel">
+   <h2>Palácio do Planalto</h2>
+   <p class="muted">Resumo da situação nacional</p>
+   <div id="briefing"></div>
+   <hr style="border:0;border-top:1px solid #e5eae4;margin:18px 0">
+   <h3>Diário do governo</h3><div class="log" id="log"></div>
+  </div>
+ </div>
+</section>
+<section id="ending" class="screen">
+ <div class="panel">
+  <h2 id="endTitle">Fim da campanha</h2><p id="endText"></p>
+  <div class="stats" id="finalStats"></div>
+  <button class="primary" onclick="backToMenu()">Jogar novamente</button>
+ </div>
+</section>
+</main>
+<footer>Projeto educativo independente • História e simulação • Versão 1.0</footer>
+<script>
+const eras=[
+ {id:"var",name:"Era Vargas",years:"1930–1945 / 1951–1954",pres:"Getúlio Vargas",context:"Industrialização, legislação trabalhista e centralização política marcaram diferentes fases da Era Vargas.",approval:58,economy:48,budget:52,stability:55,events:[
+  {title:"Trabalho e indústria",text:"O governo discute ampliar políticas trabalhistas e incentivar a indústria nacional.",choices:[["Ampliar direitos trabalhistas",{approval:7,budget:-7,stability:2,economy:2},"A medida fortalece o apoio de trabalhadores, mas aumenta os gastos."],["Priorizar incentivos industriais",{economy:7,budget:-5,approval:1,stability:2},"O incentivo pode acelerar a produção, com custo para o orçamento."],["Conter despesas públicas",{budget:5,approval:-4,economy:-1,stability:1},"O caixa melhora, mas setores que esperavam investimentos ficam insatisfeitos."]]},
+  {title:"Relações internacionais",text:"O cenário internacional pressiona o país a definir prioridades diplomáticas e comerciais.",choices:[["Fortalecer relações comerciais",{economy:5,approval:2,budget:-2,stability:2},"A diplomacia comercial abre oportunidades, mas exige investimento."],["Manter cautela diplomática",{stability:4,budget:1,approval:0,economy:1},"A cautela reduz tensões no curto prazo."],["Investir em infraestrutura nacional",{economy:4,budget:-6,approval:3,stability:0},"Obras podem estimular a economia, mas pesam no orçamento."]]},
+  {title:"Pressão política",text:"Grupos políticos divergem sobre os rumos do governo.",choices:[["Buscar diálogo institucional",{stability:7,approval:2,budget:-2,economy:0},"A negociação reduz a tensão política."],["Anunciar reformas administrativas",{stability:2,economy:3,budget:-3,approval:1},"A reforma promete modernização e gera debate."],["Adiar decisões difíceis",{stability:-4,approval:-2,budget:1,economy:-1},"A falta de definição aumenta a incerteza."]]}
+ ]},
+ {id:"jk",name:"Anos de desenvolvimento",years:"1956–1961",pres:"Juscelino Kubitschek",context:"O governo JK ficou associado ao Plano de Metas, à expansão industrial e à construção de Brasília.",approval:62,economy:58,budget:48,stability:61,events:[
+  {title:"Plano de desenvolvimento",text:"O governo precisa decidir como acelerar a industrialização e ampliar a infraestrutura.",choices:[["Investir em energia e transportes",{economy:8,budget:-8,approval:3,stability:1},"A infraestrutura recebe impulso, com aumento dos gastos."],["Atrair investimentos privados",{economy:6,budget:-3,approval:2,stability:1},"O capital privado ajuda a financiar a expansão."],["Reduzir o ritmo dos projetos",{budget:5,approval:-3,economy:-2,stability:2},"O orçamento respira, mas o crescimento perde velocidade."]]},
+  {title:"Construção de Brasília",text:"A nova capital representa um grande projeto nacional e exige recursos e planejamento.",choices:[["Acelerar as obras",{approval:5,economy:4,budget:-9,stability:0},"As obras avançam e movimentam a economia, mas custam caro."],["Rever o cronograma",{budget:4,stability:3,approval:-2,economy:-1},"O planejamento reduz a pressão financeira."],["Ampliar transparência e fiscalização",{stability:5,approval:3,budget:-2,economy:0},"A fiscalização fortalece a confiança pública."]]},
+  {title:"Inflação e gastos",text:"O crescimento econômico vem acompanhado de preocupação com o custo de vida e as contas públicas.",choices:[["Ajustar gastos gradualmente",{budget:5,stability:3,approval:-2,economy:1},"O ajuste melhora as contas, mas pode ser impopular."],["Manter investimentos elevados",{economy:4,approval:2,budget:-7,stability:-1},"O investimento continua, com maior pressão fiscal."],["Negociar um plano econômico",{stability:4,economy:2,budget:-3,approval:1},"A negociação tenta equilibrar crescimento e estabilidade."]]}
+ ]},
+ {id:"red",name:"Nova República",years:"1985 em diante",pres:"Presidente da Nova República",context:"A redemocratização, a Constituição de 1988 e diferentes planos econômicos marcaram a Nova República.",approval:54,economy:46,budget:45,stability:58,events:[
+  {title:"Consolidação democrática",text:"O país fortalece suas instituições após o período de ditadura militar.",choices:[["Ampliar diálogo com o Congresso",{stability:7,approval:3,budget:-2,economy:0},"O diálogo ajuda a construir acordos democráticos."],["Priorizar reformas administrativas",{economy:3,budget:2,stability:2,approval:0},"A gestão busca eficiência e reorganização."],["Adiar negociações políticas",{stability:-5,approval:-2,budget:1,economy:-1},"A falta de diálogo aumenta a tensão institucional."]]},
+  {title:"Inflação e poder de compra",text:"A inflação preocupa famílias e empresas. O governo precisa buscar estabilidade econômica.",choices:[["Negociar um plano de estabilização",{economy:6,stability:3,budget:-4,approval:2},"A coordenação econômica melhora as expectativas."],["Aumentar investimentos sociais",{approval:5,budget:-7,economy:1,stability:0},"A população recebe apoio, mas o orçamento fica pressionado."],["Cortar despesas rapidamente",{budget:6,economy:1,approval:-5,stability:1},"As contas melhoram, mas a medida gera insatisfação."]]},
+  {title:"Desigualdade social",text:"O governo debate como ampliar oportunidades e reduzir desigualdades.",choices:[["Ampliar programas sociais",{approval:6,budget:-6,stability:1,economy:1},"Os programas ampliam a proteção social e exigem recursos."],["Investir em educação e qualificação",{economy:4,approval:3,budget:-5,stability:1},"O investimento busca resultados duradouros."],["Estimular emprego e empreendedorismo",{economy:5,budget:-3,approval:2,stability:1},"A política tenta ampliar oportunidades de trabalho."]]}
+ ]}
+];
+let state={},currentEra=null,eventIndex=0,turn=1,chosen=false,logItems=[];
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$(id).classList.add("active")}
+function buildMenu(){$("eras").innerHTML=eras.map(e=>`<button class="era" onclick="startGame('${e.id}')"><strong>${e.name}</strong><span>${e.years}</span><p>${e.context}</p><b>Começar campanha →</b></button>`).join("")}
+function startGame(id){currentEra=eras.find(e=>e.id===id);state={approval:currentEra.approval,economy:currentEra.economy,budget:currentEra.budget,stability:currentEra.stability};eventIndex=0;turn=1;chosen=false;logItems=[];$("eraLabel").textContent=currentEra.name+" • "+currentEra.years;$("presidentLabel").textContent=currentEra.pres;$("log").innerHTML="";log("Você assumiu o governo. Seu mandato começa agora.");show("game");render()}
+function clamp(n){return Math.max(0,Math.min(100,n))}
+function render(){let keys=["approval","economy","budget","stability"];keys.forEach(k=>{$(k).textContent=k==="approval"?state[k]+"%":k==="budget"?"R$ "+state[k]+" bi":state[k];$(k+"Bar").style.width=state[k]+"%"});$("dateLabel").textContent="Mês "+turn+" • Ano "+(turn<=12?1:Math.ceil(turn/12));let ev=currentEra.events[eventIndex];$("eventTitle").textContent=ev.title;$("eventText").textContent=ev.text;$("choices").innerHTML=ev.choices.map((c,i)=>`<button class="choice" onclick="choose(${i})">${c[0]}</button>`).join("");$("nextBtn").disabled=!chosen;$("feedback").textContent=chosen?"Decisão registrada. Avance quando estiver pronto.":"Escolha uma das medidas para seu governo.";briefing()}
+function briefing(){let mood=state.approval>=65?"Aprovação alta":state.approval>=40?"Cenário político dividido":"Aprovação baixa";let econ=state.economy>=65?"Atividade econômica aquecida":state.economy>=40?"Economia em situação intermediária":"Economia sob pressão";let stab=state.stability>=60?"Instituições relativamente estáveis":"Há tensões políticas a administrar";$("briefing").innerHTML=`<p><b>${mood}</b><br><span class="muted">${econ}</span></p><p>${stab}.</p><p class="muted">Os indicadores são valores fictícios usados para equilibrar a experiência de jogo.</p>`}
+function choose(i){if(chosen)return;let c=currentEra.events[eventIndex].choices[i],d=c[1];Object.keys(d).forEach(k=>state[k]=clamp(state[k]+d[k]));chosen=true;$("feedback").textContent=c[2];log(currentEra.events[eventIndex].title+": "+c[0]+". "+c[2]);render()}
+function nextTurn(){if(!chosen)return;turn++;eventIndex++;if(state.approval<=0||state.stability<=0||state.budget<=0){finish(false);return}if(eventIndex>=currentEra.events.length){finish(true);return}chosen=false;render()}
+function log(t){logItems.unshift(t);$("log").innerHTML=logItems.map(x=>`<p>${x}</p>`).join("")}
+function finish(completed){show("ending");let score=Math.round((state.approval+state.economy+state.budget+state.stability)/4);$("endTitle").textContent=completed?"Fim do ciclo de governo":"Crise de governo";$("endText").textContent=completed?"Você chegou ao fim dos principais desafios desta campanha. Seu desempenho foi calculado pelos indicadores finais.":"Os indicadores chegaram a um nível crítico e seu governo não conseguiu continuar nesta simulação.";let names=["Aprovação","Economia","Orçamento","Estabilidade"];let vals=[state.approval,state.economy,state.budget,state.stability];$("finalStats").innerHTML=names.map((n,i)=>`<div class="stat"><small>${n}</small><b>${vals[i]}${i===0?"%":""}</b></div>`).join("");$("endText").textContent+=" Nota geral: "+score+"/100. Esta é uma classificação fictícia do jogo, não uma avaliação histórica."}
+function backToMenu(){show("start")}
+buildMenu();
+</script>
+</body>
+</html>
